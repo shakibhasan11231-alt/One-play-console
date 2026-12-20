@@ -1,0 +1,454 @@
+{
+  "entities": {
+    "AppListing": {
+      "title": "AppListing",
+      "description": "A real published Android APK application in the OpenPlay store.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "packageName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180,
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "whatsNew": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Games",
+            "Productivity",
+            "Social",
+            "Tools",
+            "Entertainment",
+            "Education",
+            "Finance",
+            "Photography"
+          ]
+        },
+        "contentRating": {
+          "type": "string",
+          "enum": ["Everyone", "Teen", "18+"]
+        },
+        "versionName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "versionCode": {
+          "type": "integer"
+        },
+        "minSdk": {
+          "type": "integer"
+        },
+        "targetSdk": {
+          "type": "integer"
+        },
+        "minAndroidVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "sizeBytes": {
+          "type": "integer"
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "iconDataUrl": {
+          "type": "string",
+          "maxLength": 120000
+        },
+        "screenshots": {
+          "type": "array"
+        },
+        "permissions": {
+          "type": "array"
+        },
+        "abis": {
+          "type": "array"
+        },
+        "apkFileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "apkFileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "publisherId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "publisherName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "publisherIsGuest": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "archived"]
+        },
+        "downloads": {
+          "type": "integer"
+        },
+        "ratingSum": {
+          "type": "integer"
+        },
+        "ratingCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "packageName",
+        "name",
+        "summary",
+        "description",
+        "whatsNew",
+        "category",
+        "contentRating",
+        "versionName",
+        "versionCode",
+        "minSdk",
+        "targetSdk",
+        "minAndroidVersion",
+        "sizeBytes",
+        "sha256",
+        "iconDataUrl",
+        "screenshots",
+        "permissions",
+        "abis",
+        "apkFileId",
+        "apkFileName",
+        "publisherId",
+        "publisherName",
+        "publisherIsGuest",
+        "status",
+        "downloads",
+        "ratingSum",
+        "ratingCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppVersion": {
+      "title": "AppVersion",
+      "description": "Immutable release snapshot for APKPure-style APK version history.",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "publisherId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "versionName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "versionCode": {
+          "type": "integer"
+        },
+        "minAndroidVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "targetSdk": {
+          "type": "integer"
+        },
+        "sizeBytes": {
+          "type": "integer"
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "apkFileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "apkFileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "whatsNew": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "abis": {
+          "type": "array"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "appId",
+        "publisherId",
+        "versionName",
+        "versionCode",
+        "minAndroidVersion",
+        "targetSdk",
+        "sizeBytes",
+        "sha256",
+        "apkFileId",
+        "apkFileName",
+        "whatsNew",
+        "abis",
+        "status",
+        "createdAt"
+      ]
+    },
+    "AppReview": {
+      "title": "AppReview",
+      "description": "A verified or guest user review on a published app.",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorIsGuest": {
+          "type": "boolean"
+        },
+        "rating": {
+          "type": "integer"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "developerReply": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "helpfulCount": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["visible"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "appId",
+        "userId",
+        "authorName",
+        "authorIsGuest",
+        "rating",
+        "comment",
+        "developerReply",
+        "helpfulCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReviewHelpfulVote": {
+      "title": "ReviewHelpfulVote",
+      "description": "Tracks one helpful vote per user on a review.",
+      "type": "object",
+      "properties": {
+        "voterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["voterId", "createdAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account metadata isolated to the owning user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "isGuest": {
+          "type": "boolean"
+        },
+        "workspaceMode": {
+          "type": "string",
+          "enum": ["visitor", "developer"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "isGuest", "createdAt", "updatedAt"]
+    },
+    "UserLibraryEntry": {
+      "title": "UserLibraryEntry",
+      "description": "Tracks user installed apps and wishlist items.",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "wishlisted": {
+          "type": "boolean"
+        },
+        "installed": {
+          "type": "boolean"
+        },
+        "installedVersionCode": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "appId",
+        "userId",
+        "wishlisted",
+        "installed",
+        "installedVersionCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/apps/{appId}": {
+      "schema": { "$ref": "#/entities/AppListing" },
+      "description": "Real-time Android app catalog listings."
+    },
+    "/apps/{appId}/versions/{versionId}": {
+      "schema": { "$ref": "#/entities/AppVersion" },
+      "description": "Published APK release history for versioned downloads and developer rollbacks."
+    },
+    "/apps/{appId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/AppReview" },
+      "description": "One-per-user reviews nested under each app."
+    },
+    "/apps/{appId}/reviews/{reviewId}/helpfulVotes/{voterId}": {
+      "schema": { "$ref": "#/entities/ReviewHelpfulVote" },
+      "description": "One helpful vote per signed-in user on a review."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user metadata accessible only to the owner."
+    },
+    "/users/{userId}/library/{appId}": {
+      "schema": { "$ref": "#/entities/UserLibraryEntry" },
+      "description": "User's personal wishlist and install history."
+    }
+  }
+}

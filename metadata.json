@@ -1,0 +1,6 @@
+{
+  "name": "OpenPlay",
+  "description": "Real-time Android app marketplace with automatic APK metadata extraction, live reviews, and instant publishing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,409 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Startup connection check document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOrGuest() {
+      return isSignedIn() && (
+        request.auth.token.firebase.sign_in_provider == 'anonymous' ||
+        request.auth.token.email_verified == true
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidOptionalStringArray(arr, maxLen, firstItemMax) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= firstItemMax));
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidAppListing(data, appId) {
+      return data.keys().hasAll([
+          'id', 'packageName', 'name', 'summary', 'description', 'whatsNew',
+          'category', 'contentRating', 'versionName', 'versionCode', 'minSdk',
+          'targetSdk', 'minAndroidVersion', 'sizeBytes', 'sha256', 'iconDataUrl',
+          'screenshots', 'permissions', 'abis', 'apkFileId', 'apkFileName',
+          'publisherId', 'publisherName', 'publisherIsGuest', 'status',
+          'downloads', 'ratingSum', 'ratingCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'packageName', 'name', 'summary', 'description', 'whatsNew',
+          'category', 'contentRating', 'versionName', 'versionCode', 'minSdk',
+          'targetSdk', 'minAndroidVersion', 'sizeBytes', 'sha256', 'iconDataUrl',
+          'screenshots', 'permissions', 'abis', 'apkFileId', 'apkFileName',
+          'publisherId', 'publisherName', 'publisherIsGuest', 'status',
+          'downloads', 'ratingSum', 'ratingCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == appId
+        && data.packageName is string && data.packageName.size() >= 3 && data.packageName.size() <= 180
+        && data.packageName.matches('^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 160
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 4000
+        && data.whatsNew is string && data.whatsNew.size() <= 1000
+        && data.category in ['Games', 'Productivity', 'Social', 'Tools', 'Entertainment', 'Education', 'Finance', 'Photography']
+        && data.contentRating in ['Everyone', 'Teen', '18+']
+        && data.versionName is string && data.versionName.size() >= 1 && data.versionName.size() <= 40
+        && data.versionCode is int && data.versionCode >= 1
+        && data.minSdk is int && data.minSdk >= 1 && data.minSdk <= 100
+        && data.targetSdk is int && data.targetSdk >= 1 && data.targetSdk <= 100
+        && data.minAndroidVersion is string && data.minAndroidVersion.size() >= 1 && data.minAndroidVersion.size() <= 32
+        && data.sizeBytes is int && data.sizeBytes >= 1
+        && data.sha256 is string && data.sha256.size() == 64 && data.sha256.matches('^[a-f0-9]{64}$')
+        && data.iconDataUrl is string && data.iconDataUrl.size() <= 120000
+        && isValidOptionalStringArray(data.screenshots, 5, 150000)
+        && isValidOptionalStringArray(data.permissions, 40, 120)
+        && isValidOptionalStringArray(data.abis, 6, 32)
+        && isValidId(data.apkFileId)
+        && data.apkFileName is string && data.apkFileName.size() >= 1 && data.apkFileName.size() <= 160
+        && isValidId(data.publisherId)
+        && data.publisherName is string && data.publisherName.size() >= 1 && data.publisherName.size() <= 80
+        && data.publisherIsGuest is bool
+        && data.status in ['published', 'archived']
+        && data.downloads is int && data.downloads >= 0
+        && data.ratingSum is int && data.ratingSum >= 0
+        && data.ratingCount is int && data.ratingCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppVersion(data, appId, versionId) {
+      return data.keys().hasAll([
+          'appId', 'publisherId', 'versionName', 'versionCode', 'minAndroidVersion',
+          'targetSdk', 'sizeBytes', 'sha256', 'apkFileId', 'apkFileName', 'whatsNew',
+          'abis', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'appId', 'publisherId', 'versionName', 'versionCode', 'minAndroidVersion',
+          'targetSdk', 'sizeBytes', 'sha256', 'apkFileId', 'apkFileName', 'whatsNew',
+          'abis', 'status', 'createdAt'
+        ])
+        && isValidId(versionId)
+        && isValidId(data.appId) && data.appId == appId
+        && isValidId(data.publisherId)
+        && data.versionName is string && data.versionName.size() >= 1 && data.versionName.size() <= 40
+        && data.versionCode is int && data.versionCode >= 1
+        && data.minAndroidVersion is string && data.minAndroidVersion.size() >= 1 && data.minAndroidVersion.size() <= 32
+        && data.targetSdk is int && data.targetSdk >= 1 && data.targetSdk <= 100
+        && data.sizeBytes is int && data.sizeBytes >= 1
+        && data.sha256 is string && data.sha256.size() == 64 && data.sha256.matches('^[a-f0-9]{64}$')
+        && isValidId(data.apkFileId)
+        && data.apkFileName is string && data.apkFileName.size() >= 1 && data.apkFileName.size() <= 160
+        && data.whatsNew is string && data.whatsNew.size() <= 1000
+        && isValidOptionalStringArray(data.abis, 6, 32)
+        && data.status == 'published'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReview(data, appId, reviewId) {
+      return data.keys().hasAll([
+          'appId', 'userId', 'authorName', 'authorIsGuest', 'rating',
+          'comment', 'developerReply', 'helpfulCount', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'appId', 'userId', 'authorName', 'authorIsGuest', 'rating',
+          'comment', 'developerReply', 'helpfulCount', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.appId) && data.appId == appId
+        && isValidId(data.userId) && data.userId == reviewId
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.authorIsGuest is bool
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 1000
+        && data.developerReply is string && data.developerReply.size() <= 1000
+        && data.helpfulCount is int && data.helpfulCount >= 0
+        && data.status == 'visible'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHelpfulVote(data, voterId) {
+      return data.keys().hasAll(['voterId', 'createdAt'])
+        && data.keys().hasOnly(['voterId', 'createdAt'])
+        && isValidId(data.voterId) && data.voterId == voterId
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'isGuest', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'isGuest', 'workspaceMode', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid) && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.isGuest is bool
+        && (!('workspaceMode' in data) || data.workspaceMode in ['visitor', 'developer'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLibraryEntry(data, userId, appId) {
+      return data.keys().hasAll(['appId', 'userId', 'wishlisted', 'installed', 'installedVersionCode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['appId', 'userId', 'wishlisted', 'installed', 'installedVersionCode', 'createdAt', 'updatedAt'])
+        && isValidId(data.appId) && data.appId == appId
+        && isValidId(data.userId) && data.userId == userId
+        && data.wishlisted is bool
+        && data.installed is bool
+        && data.installedVersionCode is int && data.installedVersionCode >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /apps/{appId} {
+      // Public catalog reads only published apps; publishers can also read their own archived apps
+      allow get: if isValidId(appId) && (
+        existing().status == 'published' ||
+        (isSignedIn() && existing().publisherId == request.auth.uid)
+      );
+      allow list: if resource.data.status == 'published' ||
+        (isSignedIn() && resource.data.publisherId == request.auth.uid);
+
+      allow create: if isVerifiedOrGuest()
+        && isValidId(appId)
+        && isValidAppListing(incoming(), appId)
+        && incoming().publisherId == request.auth.uid
+        && incoming().publisherIsGuest == (request.auth.token.firebase.sign_in_provider == 'anonymous')
+        && incoming().status == 'published'
+        && incoming().downloads == 0
+        && incoming().ratingSum == 0
+        && incoming().ratingCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOrGuest()
+        && isValidId(appId)
+        && isValidAppListing(incoming(), appId)
+        && incoming().id == existing().id
+        && incoming().packageName == existing().packageName
+        && incoming().publisherId == existing().publisherId
+        && incoming().publisherIsGuest == existing().publisherIsGuest
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Publisher updates listing or ships new APK version
+          (
+            existing().publisherId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'summary', 'description', 'whatsNew', 'category', 'contentRating',
+              'versionName', 'versionCode', 'minSdk', 'targetSdk', 'minAndroidVersion',
+              'sizeBytes', 'sha256', 'iconDataUrl', 'screenshots', 'permissions', 'abis',
+              'apkFileId', 'apkFileName', 'status', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Real-time Install / Download counter (+1)
+          (
+            existing().status == 'published'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['downloads', 'updatedAt'])
+            && incoming().downloads == existing().downloads + 1
+          ) ||
+          // Action 3: Atomic Rating Sync paired with user's review write
+          (
+            existing().status == 'published'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['ratingSum', 'ratingCount', 'updatedAt'])
+            && (
+              // Create review
+              (
+                !exists(/databases/$(database)/documents/apps/$(appId)/reviews/$(request.auth.uid))
+                && existsAfter(/databases/$(database)/documents/apps/$(appId)/reviews/$(request.auth.uid))
+                && incoming().ratingCount == existing().ratingCount + 1
+                && incoming().ratingSum == existing().ratingSum + getAfter(/databases/$(database)/documents/apps/$(appId)/reviews/$(request.auth.uid)).data.rating
+              ) ||
+              // Update review
+              (
+                exists(/databases/$(database)/documents/apps/$(appId)/reviews/$(request.auth.uid))
+                && existsAfter(/databases/$(database)/documents/apps/$(appId)/reviews/$(request.auth.uid))
+                && incoming().ratingCount == existing().ratingCount
+                && incoming().ratingSum == existing().ratingSum + getAfter(/databases/$(database)/documents/apps/$(appId)/reviews/$(request.auth.uid)).data.rating - get(/databases/$(database)/documents/apps/$(appId)/reviews/$(request.auth.uid)).data.rating
+              ) ||
+              // Delete review
+              (
+                exists(/databases/$(database)/documents/apps/$(appId)/reviews/$(request.auth.uid))
+                && !existsAfter(/databases/$(database)/documents/apps/$(appId)/reviews/$(request.auth.uid))
+                && incoming().ratingCount == existing().ratingCount - 1
+                && incoming().ratingSum == existing().ratingSum - get(/databases/$(database)/documents/apps/$(appId)/reviews/$(request.auth.uid)).data.rating
+              )
+            )
+          )
+        );
+
+      allow delete: if isVerifiedOrGuest()
+        && isValidId(appId)
+        && existing().publisherId == request.auth.uid;
+
+      // Subcollection: APK Release Version History (APKPure-style multi-version history)
+      match /versions/{versionId} {
+        allow get: if isValidId(appId) && isValidId(versionId) && (
+          existing().status == 'published' ||
+          (isSignedIn() && existing().publisherId == request.auth.uid)
+        );
+        allow list: if resource.data.status == 'published' ||
+          (isSignedIn() && resource.data.publisherId == request.auth.uid);
+
+        allow create: if isVerifiedOrGuest()
+          && isValidId(appId)
+          && isValidId(versionId)
+          && isValidAppVersion(incoming(), appId, versionId)
+          && incoming().publisherId == request.auth.uid
+          && incoming().status == 'published'
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/apps/$(appId))
+          && get(/databases/$(database)/documents/apps/$(appId)).data.publisherId == request.auth.uid;
+
+        allow delete: if isVerifiedOrGuest()
+          && isValidId(appId)
+          && isValidId(versionId)
+          && existing().publisherId == request.auth.uid;
+      }
+
+      // Subcollection: Reviews (Master Gate checks parent app)
+      match /reviews/{reviewId} {
+        allow get: if isValidId(appId) && isValidId(reviewId) && existing().status == 'visible';
+        allow list: if resource.data.status == 'visible';
+
+        allow create: if isVerifiedOrGuest()
+          && isValidId(appId)
+          && isValidId(reviewId)
+          && reviewId == request.auth.uid
+          && isValidReview(incoming(), appId, reviewId)
+          && incoming().authorIsGuest == (request.auth.token.firebase.sign_in_provider == 'anonymous')
+          && incoming().developerReply == ''
+          && incoming().helpfulCount == 0
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/apps/$(appId))
+          && get(/databases/$(database)/documents/apps/$(appId)).data.status == 'published'
+          && getAfter(/databases/$(database)/documents/apps/$(appId)).data.ratingCount == get(/databases/$(database)/documents/apps/$(appId)).data.ratingCount + 1;
+
+        allow update: if isVerifiedOrGuest()
+          && isValidId(appId)
+          && isValidId(reviewId)
+          && isValidReview(incoming(), appId, reviewId)
+          && incoming().appId == existing().appId
+          && incoming().userId == existing().userId
+          && incoming().authorIsGuest == existing().authorIsGuest
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/apps/$(appId))
+          && get(/databases/$(database)/documents/apps/$(appId)).data.status == 'published'
+          && (
+            // Reviewer edits their own rating/comment atomically with app ratingSum
+            (
+              reviewId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'rating', 'comment', 'updatedAt'])
+              && getAfter(/databases/$(database)/documents/apps/$(appId)).data.ratingSum == get(/databases/$(database)/documents/apps/$(appId)).data.ratingSum + incoming().rating - existing().rating
+            ) ||
+            // App publisher adds/edits developer reply
+            (
+              get(/databases/$(database)/documents/apps/$(appId)).data.publisherId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['developerReply', 'updatedAt'])
+            ) ||
+            // Signed-in user marks review helpful (+1) atomically with helpfulVotes/{uid}
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['helpfulCount', 'updatedAt'])
+              && incoming().helpfulCount == existing().helpfulCount + 1
+              && !exists(/databases/$(database)/documents/apps/$(appId)/reviews/$(reviewId)/helpfulVotes/$(request.auth.uid))
+              && existsAfter(/databases/$(database)/documents/apps/$(appId)/reviews/$(reviewId)/helpfulVotes/$(request.auth.uid))
+            )
+          );
+
+        allow delete: if isVerifiedOrGuest()
+          && isValidId(appId)
+          && isValidId(reviewId)
+          && reviewId == request.auth.uid
+          && exists(/databases/$(database)/documents/apps/$(appId))
+          && getAfter(/databases/$(database)/documents/apps/$(appId)).data.ratingCount == get(/databases/$(database)/documents/apps/$(appId)).data.ratingCount - 1;
+
+        match /helpfulVotes/{voterId} {
+          allow get: if isValidId(appId) && isValidId(reviewId) && isValidId(voterId) && isOwner(voterId);
+          allow list: if isOwner(voterId) && resource.data.voterId == voterId;
+          allow create: if isVerifiedOrGuest()
+            && isValidId(appId)
+            && isValidId(reviewId)
+            && isValidId(voterId)
+            && isOwner(voterId)
+            && isValidHelpfulVote(incoming(), voterId)
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/apps/$(appId)/reviews/$(reviewId))
+            && getAfter(/databases/$(database)/documents/apps/$(appId)/reviews/$(reviewId)).data.helpfulCount == get(/databases/$(database)/documents/apps/$(appId)/reviews/$(reviewId)).data.helpfulCount + 1;
+        }
+      }
+    }
+
+    // Strictly isolated private user profiles and library
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isVerifiedOrGuest()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().isGuest == (request.auth.token.firebase.sign_in_provider == 'anonymous')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOrGuest()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().isGuest == existing().isGuest
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'workspaceMode', 'updatedAt']);
+
+      match /library/{appId} {
+        allow get: if isValidId(userId) && isValidId(appId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == userId;
+        allow create: if isVerifiedOrGuest()
+          && isValidId(userId)
+          && isValidId(appId)
+          && isOwner(userId)
+          && isValidLibraryEntry(incoming(), userId, appId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/apps/$(appId));
+        allow update: if isVerifiedOrGuest()
+          && isValidId(userId)
+          && isValidId(appId)
+          && isOwner(userId)
+          && isValidLibraryEntry(incoming(), userId, appId)
+          && incoming().appId == existing().appId
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['wishlisted', 'installed', 'installedVersionCode', 'updatedAt']);
+        allow delete: if isVerifiedOrGuest()
+          && isValidId(userId)
+          && isValidId(appId)
+          && isOwner(userId);
+      }
+    }
+  }
+}
